@@ -20,11 +20,11 @@ one-hour generation limit, WIDEPlace achieves the best post-route WNS and TNS on
 placers, and screening recovers over 95% of the gain of routing every candidate at 4% of the cost.
 
 <p align="center">
-    <img src="assets/case_study.png" width="55%">
+    <img src="assets/onestep.png" width="60%">
 </p>
 
-> Placements selected by screening (Table I). No layout prior is built into the generator: on swerv_wrapper the
-> large banks still end up along the boundary, while bp_fe follows no fixed template.
+> One-step generation. (a) Flow matching follows the instantaneous velocity v over T steps, whereas iMF learns the
+> average velocity u over an interval [r, t]. (b) A placement is then generated in a single forward pass.
 
 ## Directory Structure
 
@@ -72,7 +72,7 @@ Each candidate is one forward pass from its own noise sample (`cfg.model.imf_sam
 
 ### Training the Generator
 
-The generator is trained on 40,000 synthetic placements built with the FlowPlace data generator. The released weights
+The generator is trained on 40,000 synthetic placements (see [Training Data](#training-data)). The released weights
 were obtained by continuing a 5k-step run to step 15,000 (graph batch 4, path batch 4, learning rate 3e-4, seed 61):
 ```
 python scripts/phase2/imf_continue_gp.py --run-dir <new_run_dir> --resume <step_5000.ckpt> \
@@ -143,7 +143,17 @@ components below.
 - [x] Candidate pools of the four scale-up designs and DEF files of Table I
 - [x] Paper with appendix
 - [ ] Structure-preserving LP legalizer and multi-stage screening pipeline
+- [ ] Predictor training data (after the server maintenance)
 - [ ] Benchmark conversion, predictor dataset pipeline (OpenROAD labelling) and evaluation scripts
+
+## Training Data
+
+* **Generator.** The synthetic data generation follows [ChipDiffusion](https://github.com/vint-1/chipdiffusion) and
+  [FlowPlace](https://github.com/lamda-bbo/flowplace); please use their data generation scripts. The results of the
+  current version are based on the synthetic dataset of FlowPlace, available on the
+  [FlowPlace Release page](https://github.com/lamda-bbo/flowplace/releases).
+* **PPA predictor.** The training data of the predictor (GRT-labelled placements of 14 ChiPBench circuits) will be
+  uploaded after the maintenance of our server is finished.
 
 ## Acknowledgement
 
