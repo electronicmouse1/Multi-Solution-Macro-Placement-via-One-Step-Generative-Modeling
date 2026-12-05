@@ -1,53 +1,59 @@
-# Multi-Solution Macro Placement via One-Step Generative Modeling
+# WIDEPlace: Searching Wider with One-Step Generation for PPA-Aware Macro Placement
 
-Anonymous code release accompanying the DAC 2027 submission.
+Anonymous implementation of the DAC'27 submission "WIDEPlace: Searching Wider with One-Step Generation for PPA-Aware
+Macro Placement". The paper with its appendix is in [`paper/WIDEPlace_with_appendix.pdf`](paper/WIDEPlace_with_appendix.pdf)
+(pages 1–7 are the submission, the appendix starts on page 8).
 
-**Status: partial release.** This release contains the one-step generator
-(an improved MeanFlow, "iMF", variant of a graph flow-matching placer), its training
-code, and the trained weights used in the paper, and the PPA predictor used for screening
-with its training code and the six trained checkpoints of the frozen ensemble, the coordinates of all
-16,384 candidates of the four scale-up designs, and the DEF files of our placements in Table I (Ours and Ours w/ multi-stage). Benchmark conversion
-utilities, the predictor dataset pipeline (OpenROAD labelling), the multi-stage screening pipeline,
-and the end-to-end evaluation scripts will be added in follow-up updates.
+## Introduction
 
-## Paper with appendix
+<p align="center">
+    <img src="assets/overview.png" width="95%">
+</p>
 
-[`paper/WIDEPlace_with_appendix.pdf`](paper/WIDEPlace_with_appendix.pdf) is the submitted paper followed by an appendix
-with additional results (pages 8 onward); the first seven pages are identical to the submission.
+> Instead of refining one placement deeper, generate thousands of placements in one step each and spend accurate
+> evaluation only on the promising ones.
 
-## Contents
+A graph-conditioned one-step generator (improved MeanFlow, iMF) produces 1,024 legal placements per design in
+0.4–1.9 minutes, and a structure-preserving LP legalizer keeps the pool diverse. Budget-aware multi-stage screening, from
+a learned PPA predictor to standard-cell placement and global routing, then picks the final placement. Under a common
+one-hour generation limit, WIDEPlace achieves the best post-route WNS and TNS on seven of eight designs against five
+placers, and screening recovers over 95% of the gain of routing every candidate at 4% of the cost.
 
+<p align="center">
+    <img src="assets/case_study.png" width="55%">
+</p>
+
+> Placements selected by screening (Table I). No layout prior is built into the generator: on swerv_wrapper the
+> large banks still end up along the boundary, while bp_fe follows no fixed template.
+
+## Directory Structure
+
+* [flow_matching](flow_matching) contains the generator: model (`models.py`, `IMFPlacementModel`), graph networks,
+  training and evaluation loops, legalization utilities and Hydra configs.
+* [ppa_surrogate](ppa_surrogate) contains the PPA predictor used for the first screening stage: model, std-cell cluster
+  proxy, training and prediction.
+* [scripts](scripts) contains the entry points: generator training (`phase2/imf_continue_gp.py`, with the config
+  composition in `phase1/remote_validation.py`) and candidate scoring with the predictor (`predictor/score_cands.py`).
+* [checkpoints](checkpoints) stores the trained generator and the six checkpoints of the frozen predictor ensemble.
+* [data](data) stores the released candidate pools and the DEF files of our placements in Table I.
+* [legalizers](legalizers) contains unmodified copies of the baseline legalizers (FlowPlace V0 and soft, ChipDiffusion),
+  for reference.
+* [common](common) contains checkpointing, logging and metric helpers.
+
+## Installation
+
+Run the following commands to create and activate the conda environment (tested with Python 3.10, PyTorch 2.2.1 with
+CUDA 11.8, PyTorch Geometric 2.4.0; the predictor additionally needs `scipy`, tested with 1.15.3):
 ```
-flow_matching/            model, networks, training/eval loops, legalizers, Hydra configs
-  models.py               IMFPlacementModel (one-step interval sampler, u_theta)
-  configs/experiment/imf_raw.yaml   minimal iMF configuration
-common/                   checkpointing, logging, metric helpers
-scripts/phase1/remote_validation.py  config composition used by training
-scripts/phase2/imf_continue_gp.py    training entry point used for the released weights
-legalizers/               unmodified FlowPlace V0 / FlowPlace soft / ChipDiffusion legalizers
-ppa_surrogate/            PPA predictor
-  models2.py              predictor model ("macro": macro-pin-net message passing + map CNN + std-cell proxy prior)
-  stdcell.py              std-cell cluster proxy (spreading around the legal macros) and its features
-  train2.py               training entry point (Huber + within-design ranking loss) and prediction
-  data.py, features.py, model.py, losses.py, metrics.py, evaluate2.py   data loading, layers, losses, checkpoint loading
-scripts/predictor/score_cands.py     scores a pool of legal placements with the frozen ensemble
-checkpoints/
-  imf_g4p4_step15000.pt              trained weights (model state_dict only, 6.29M params)
-  imf_g4p4_step15000_config.yaml     resolved config of the training run
-  predictor/P1_v{1,2}_s{0,1,2}.pt    frozen predictor ensemble (6 x 1.4M params), with *_config.json and SHA256SUMS
-environment.yaml          conda environment
-```
-
-## Environment
-
-Tested with Python 3.10, PyTorch 2.2.1 (CUDA 11.8) and PyTorch Geometric 2.4.0.
-
-```bash
 conda env create -f environment.yaml
+conda activate flowplace
 ```
 
-## Loading the trained model
+## Quick Start
 
+### One-Step Generation
+
+Load the released generator (6.29M parameters, step 15,000):
 ```python
 import sys, torch
 from omegaconf import OmegaConf
@@ -58,55 +64,52 @@ cfg = OmegaConf.load("checkpoints/imf_g4p4_step15000_config.yaml")
 cfg.model.device = "cuda" if torch.cuda.is_available() else "cpu"
 model = models.get_model_class(cfg.family)(**cfg.model).to(cfg.model.device)
 ckpt = torch.load("checkpoints/imf_g4p4_step15000.pt", map_location=cfg.model.device, weights_only=True)
-model.load_state_dict(ckpt["model"], strict=True)   # step 15000
+model.load_state_dict(ckpt["model"], strict=True)
 model.eval()
 ```
+Each candidate is one forward pass from its own noise sample (`cfg.model.imf_sampling_steps = 1`, see
+`flow_matching/configs/experiment/imf_raw.yaml`); the netlist graphs follow the FlowPlace data format.
 
-Sampling uses one interval step from the uniform prior
-(`cfg.model.imf_sampling_steps = 1`, see `flow_matching/configs/experiment/imf_raw.yaml`).
+### Training the Generator
 
-## Training
+The generator is trained on 40,000 synthetic placements built with the FlowPlace data generator. The released weights
+were obtained by continuing a 5k-step run to step 15,000 (graph batch 4, path batch 4, learning rate 3e-4, seed 61):
+```
+python scripts/phase2/imf_continue_gp.py --run-dir <new_run_dir> --resume <step_5000.ckpt> \
+    --training-config checkpoints/imf_g4p4_step15000_config.yaml --expected-start-step 5000 \
+    --target-step 15000 --graph-batch 4 --path-batch 4 --checkpoint-steps 10000,15000 --seed 61
+```
+The full resolved configuration of the training run is in `checkpoints/imf_g4p4_step15000_config.yaml`.
 
-The released weights were obtained with `scripts/phase2/imf_continue_gp.py`
-(graph batch 4, path batch 4, learning rate 3e-4, seed 61), resuming from a
-5k-step checkpoint and stopping at step 15000. The full resolved configuration is in
-`checkpoints/imf_g4p4_step15000_config.yaml`. Synthetic training data generation
-follows the original FlowPlace data generator and is not included in this batch.
+### PPA Predictor
 
-## PPA predictor
-
-The screening predictor is a frozen ensemble of six models with the same architecture and hyper-parameters
-(`model = macro`, `--prior-fixed`, 6,000 steps, seeds 0-2): `P1_v1_s*` are trained on the first labelled set and
-`P1_v2_s*` on the extended set of 6,229 GRT-labelled placements of 14 ChiPBench circuits; none of the six test
-designs is used for training. Each model predicts per-design z-scored costs (lower is better) for
-`wl, wns, tns, ovf, gcell, pwr` from a legal macro placement; screening averages the six predictions and uses the
-WL, WNS and TNS heads. The predictor additionally needs `scipy` (tested with 1.15.3).
-
-Training (one member; the full resolved arguments are in `checkpoints/predictor/*_config.json`):
-
-```bash
+The predictor is a frozen ensemble of six models with the same architecture (`model = macro`, `--prior-fixed`,
+6,000 steps): `P1_v1_s{0,1,2}` are trained on the first labelled set and `P1_v2_s{0,1,2}` on the extended set of 6,229
+GRT-labelled placements of 14 ChiPBench circuits; none of the test designs is used for training. Train one member with:
+```
 python -m ppa_surrogate.train2 --model macro --prior-fixed --data D/dataset --static D/static_v2 \
     --stdcell D/stdcell --out runs/P1_s0 --seed 0
 ```
-
-Scoring a pool of legal placements (design data in the dataset format, see the docstring):
-
-```bash
+The full resolved arguments of each member are in `checkpoints/predictor/*_config.json`. To score a pool of legal
+placements (one `<design>.npz` per design in `IN_DIR`, format in the script's docstring), run:
+```
 python scripts/predictor/score_cands.py IN_DIR OUT --static-dir D/static_v2 --stdcell-dir D/stdcell \
     --names-dir D/dataset ariane133
 ```
+The script checks the checkpoints against `checkpoints/predictor/SHA256SUMS` and writes the ensemble-averaged costs for
+WL, WNS and TNS (lower is better), which screening ranks by their mean.
 
-## Data
+## Released Data
 
-### Candidate pools (`data/candidates/`)
+### Candidate Pools
 
-The 16,384 generated candidates of the four designs used in the scale-up experiments
-(`bp_fe`, `swerv_wrapper`, `ariane133`, `bp`), after legalization, one file per design:
+[`data/candidates`](data/candidates) holds the 16,384 legalized candidates of each scale-up design (bp_fe,
+swerv_wrapper, ariane133, bp), one `.npz` per design:
 
 | key | shape | meaning |
 |---|---|---|
 | `names` | (N,) | macro instance names |
-| `ll_dbu` | (16384, N, 2) int32 | lower-left corner of each macro in DBU (`ll_um = ll_dbu / dbu_per_um`) |
+| `ll_dbu` | (16384, N, 2) int32 | lower-left corner of each macro in DBU |
 | `dbu_per_um` | () | 2000 |
 | `size_um` | (N, 2) | macro width and height |
 | `die_um`, `core_um` | (4,) | die and core area (x0, y0, x1, y1) |
@@ -117,26 +120,39 @@ z = np.load("data/candidates/ariane133.npz")
 ll_um = z["ll_dbu"] / z["dbu_per_um"]     # (16384, 132, 2)
 ```
 
-### Placements of Table I (`data/table1_ours_def/`, `data/table1_ours_multistage_def/`)
+### Placements of Table I
 
-DEF files of the placements reported in Table I for `Ours` (`table1_ours_def/`) and for `Ours w/ multi-stage`
-(`table1_ours_multistage_def/`), one folder per design, compressed with xz (`xz -dk <file>.xz`); in each folder
-`SHA256SUMS` checks the `.xz` files and `SHA256SUMS_uncompressed` the DEF files. Both sets contain the same file types:
+To facilitate reproduction, we provide the DEF files of our placements in Table I for `Ours`
+([`data/table1_ours_def`](data/table1_ours_def)) and `Ours w/ multi-stage`
+([`data/table1_ours_multistage_def`](data/table1_ours_multistage_def)), one folder per design, compressed with xz
+(`xz -dk <file>.xz`). The six OpenROAD designs come as routed `6_final.def`; for mempool_tile and nvdla only the
+post-placement `3_4_place_resized.def` was kept. `SHA256SUMS` and `SHA256SUMS_uncompressed` in each folder verify the
+files. Macro locations are those produced by the OpenROAD flow, which snaps macros to its grid.
 
-| design | file |
-|---|---|
-| ariane133 | `6_final.def` (routed) |
-| ariane136 | `6_final.def` (routed) |
-| bp | `6_final.def` (routed) |
-| bp_be | `6_final.def` (routed) |
-| bp_fe | `6_final.def` (routed) |
-| swerv_wrapper | `6_final.def` (routed) |
-| mempool_tile | `3_4_place_resized.def` (after placement; the routed DEF was not kept) |
-| nvdla | `3_4_place_resized.def` (after placement; the routed DEF was not kept) |
+## Evaluation
 
-The macro locations in these DEFs are the ones produced by the OpenROAD flow, which snaps macros to its grid.
+All placements are evaluated with the same OpenROAD flow (NanGate45, fixed macros) on the six OpenROAD designs of
+FlowPlace and on mempool_tile and nvdla from TILOS MacroPlacement; generation runs on one NVIDIA H200 GPU and 12 CPU
+cores. Our flow follows the OpenROAD evaluation of FlowPlace; its scripts will be released together with the remaining
+components below.
+
+## Release Status
+
+- [x] One-step generator: code, training entry point, trained weights
+- [x] PPA predictor: code, training, frozen ensemble checkpoints, scoring script
+- [x] Candidate pools of the four scale-up designs and DEF files of Table I
+- [x] Paper with appendix
+- [ ] Structure-preserving LP legalizer and multi-stage screening pipeline
+- [ ] Benchmark conversion, predictor dataset pipeline (OpenROAD labelling) and evaluation scripts
 
 ## Acknowledgement
 
-This code builds on the public implementation of FlowPlace (DAC 2026). Files derived
-from it keep their original authorship and license terms.
+This codebase builds on [FlowPlace](https://github.com/lamda-bbo/flowplace), and was developed with reference to
+[ChipDiffusion](https://github.com/vint-1/chipdiffusion), [DREAMPlace](https://github.com/limbo018/DREAMPlace),
+[OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts) and MeanFlow / improved MeanFlow.
+Files derived from FlowPlace keep their original authorship and license terms. We sincerely thank these works for their
+open-source contributions.
+
+## Citation
+
+The citation will be added after the review.
