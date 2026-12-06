@@ -76,6 +76,15 @@ def main(cfg):
                 cond,
                 **cfg.legalization,
                 )
+    if cfg.legalization.mode == "lp_heuristic":
+        # Default: the LP_heuristic legalizer used for the results of the paper (see lp_heuristic/legalize.py).
+        import os
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+        from lp_heuristic import legalize_graph
+
+        def legalize_fn(x, cond):
+            return legalize_graph(x, cond, **OmegaConf.to_container(cfg.legalization, resolve=True))
     print(f"Using legalization: {cfg.legalization.mode}")
     print(f"Using guidance: {cfg.model.guidance_mode}")
     # Prepare pre and post processing functions. Note that postprocess fns are applied in reverse order

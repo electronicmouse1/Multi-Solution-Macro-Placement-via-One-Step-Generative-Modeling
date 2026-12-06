@@ -4,7 +4,7 @@ defaults:
   - model/conv-layer@model.backbone_params: gat
   - model/size@model.backbone_params: large
   - guidance@_here_: none
-  - legalizer@_here_: none
+  - legalizer@_here_: lp_heuristic
   - sc_placer@_here_: sgd
   - override hydra/hydra_logging: none
   - override hydra/job_logging: stdout

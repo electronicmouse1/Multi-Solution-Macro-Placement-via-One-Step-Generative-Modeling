@@ -73,6 +73,14 @@ def main(cfg):
             return dreamplace_legalization.legalize(
                 x, cond, **OmegaConf.to_container(cfg.legalization, resolve=True)
             )
+    elif cfg.legalization.mode == "lp_heuristic":
+        # Default: the LP_heuristic legalizer used for the results of the paper (see lp_heuristic/legalize.py).
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+        from lp_heuristic import legalize_graph
+
+        def legalize_fn(x, cond):
+            return legalize_graph(x, cond, **OmegaConf.to_container(cfg.legalization, resolve=True))
     elif cfg.legalization.mode in ("B_grid", "hard_grid"):
         import grid_repair_legalization
 

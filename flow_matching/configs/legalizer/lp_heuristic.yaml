@@ -1,0 +1,6 @@
+# Default legalizer: LP_heuristic (lp_heuristic/legalize.py), the legalizer used for the results of the paper.
+# metadata: per-design JSON {canvas_um, core_um, names}; or metadata_dir with <benchmark_name>.json files.
+legalization:
+  mode: lp_heuristic
+  metadata: null
+  metadata_dir: null

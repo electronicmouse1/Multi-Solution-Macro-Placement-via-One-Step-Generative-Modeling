@@ -36,6 +36,8 @@ placers, and screening recovers over 95% of the gain of routing every candidate 
   composition in `phase1/remote_validation.py`) and candidate scoring with the predictor (`predictor/score_cands.py`).
 * [checkpoints](checkpoints) stores the trained generator and the six checkpoints of the frozen predictor ensemble.
 * [data](data) stores the released candidate pools and the DEF files of our placements in Table I.
+* [lp_heuristic](lp_heuristic) contains the macro legalizer used for our results (LP_heuristic), the default
+  legalization step of the pipeline.
 * [legalizers](legalizers) contains unmodified copies of the baseline legalizers (FlowPlace V0 and soft, ChipDiffusion),
   for reference.
 * [common](common) contains checkpointing, logging and metric helpers.
@@ -69,6 +71,17 @@ model.eval()
 ```
 Each candidate is one forward pass from its own noise sample (`cfg.model.imf_sampling_steps = 1`, see
 `flow_matching/configs/experiment/imf_raw.yaml`); the netlist graphs follow the FlowPlace data format.
+
+### Legalization
+
+Raw samples are legalized with LP_heuristic, a constraint-graph LP with layout heuristics for macro banks and large
+macros (details in [`lp_heuristic/legalize.py`](lp_heuristic/legalize.py)). It is the default legalizer of
+`flow_matching/eval.py` (`legalization.mode = lp_heuristic`) and needs per-design physical metadata
+(`canvas_um`, `core_um`, macro `names`; set `legalization.metadata` or `legalization.metadata_dir`). It can also be run
+on a single instance:
+```
+python lp_heuristic/legalize.py instance.npz out_ll_um.npy
+```
 
 ### Training the Generator
 
