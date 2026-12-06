@@ -71,17 +71,6 @@ model.eval()
 Each candidate is one forward pass from its own noise sample (`cfg.model.imf_sampling_steps = 1`, see
 `flow_matching/configs/experiment/imf_raw.yaml`); the netlist graphs follow the FlowPlace data format.
 
-### Legalization
-
-Raw samples are legalized with LP_heuristic, a constraint-graph LP with layout heuristics for macro banks and large
-macros (details in [`legalizers/lp_heuristic/legalize.py`](legalizers/lp_heuristic/legalize.py)). It is the default legalizer of
-`flow_matching/eval.py` (`legalization.mode = lp_heuristic`) and needs per-design physical metadata
-(`canvas_um`, `core_um`, macro `names`; set `legalization.metadata` or `legalization.metadata_dir`). It can also be run
-on a single instance:
-```
-python legalizers/lp_heuristic/legalize.py instance.npz out_ll_um.npy
-```
-
 ### Training the Generator
 
 The generator is trained on 40,000 synthetic placements (see [Training Data](#training-data)). The released weights
