@@ -9,7 +9,7 @@ relative order of nearby macros taken from the raw sample) extended with layout 
 The parameter set is LP_HEURISTIC below. In the evaluation flow, its output is then exported to DEF and passed through
 the 1-um spacing repair before OpenROAD.
 
-Usage (one instance):  python lp_heuristic/legalize.py instance.npz out_ll_um.npy
+Usage (one instance):  python legalizers/lp_heuristic/legalize.py instance.npz out_ll_um.npy
 In the generation pipeline (flow_matching/eval.py, legalization.mode = lp_heuristic) legalize_graph() is called on each
 normalized sample with the graph and a per-design metadata JSON: {"canvas_um": [W, H], "core_um": [x0, y0, x1, y1],
 "names": [macro instance names in graph node order]} (names drive the bank grouping; core defaults to the canvas).

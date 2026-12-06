@@ -74,9 +74,9 @@ def main(cfg):
                 x, cond, **OmegaConf.to_container(cfg.legalization, resolve=True)
             )
     elif cfg.legalization.mode == "lp_heuristic":
-        # Default: the LP_heuristic legalizer used for the results of the paper (see lp_heuristic/legalize.py).
+        # Default: the LP_heuristic legalizer used for the results of the paper (see legalizers/lp_heuristic/legalize.py).
         import sys
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "legalizers"))
         from lp_heuristic import legalize_graph
 
         def legalize_fn(x, cond):
