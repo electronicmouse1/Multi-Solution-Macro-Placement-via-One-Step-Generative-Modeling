@@ -14,7 +14,7 @@ Macro Placement". The paper with its appendix is in [`paper/WIDEPlace_with_appen
 > evaluation only on the promising ones.
 
 A graph-conditioned one-step generator (improved MeanFlow, iMF) produces 1,024 legal placements per design in
-0.4–1.9 minutes, and a structure-preserving LP legalizer keeps the pool diverse. Budget-aware multi-stage screening, from
+0.4–1.9 minutes, each sample being legalized after generation. Budget-aware multi-stage screening, from
 a learned PPA predictor to standard-cell placement and global routing, then picks the final placement. Under a common
 one-hour generation limit, WIDEPlace achieves the best post-route WNS and TNS on seven of eight designs against five
 placers, and screening recovers over 95% of the gain of routing every candidate at 4% of the cost.
@@ -133,18 +133,7 @@ files. Macro locations are those produced by the OpenROAD flow, which snaps macr
 
 All placements are evaluated with the same OpenROAD flow (NanGate45, fixed macros) on the six OpenROAD designs of
 FlowPlace and on mempool_tile and nvdla from TILOS MacroPlacement; generation runs on one NVIDIA H200 GPU and 12 CPU
-cores. Our flow follows the OpenROAD evaluation of FlowPlace; its scripts will be released together with the remaining
-components below.
-
-## Release Status
-
-- [x] One-step generator: code, training entry point, trained weights
-- [x] PPA predictor: code, training, frozen ensemble checkpoints, scoring script
-- [x] Candidate pools of the four scale-up designs and DEF files of Table I
-- [x] Paper with appendix
-- [ ] Structure-preserving LP legalizer and multi-stage screening pipeline
-- [ ] Predictor training data (after the server maintenance)
-- [ ] Benchmark conversion, predictor dataset pipeline (OpenROAD labelling) and evaluation scripts
+cores. Our flow follows the OpenROAD evaluation of FlowPlace.
 
 ## Training Data
 
