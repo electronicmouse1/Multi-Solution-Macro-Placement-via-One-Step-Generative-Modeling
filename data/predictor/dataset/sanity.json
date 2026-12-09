@@ -1,0 +1,159 @@
+{
+ "pass_": false,
+ "designs": {
+  "ariane81": {
+   "cases": 720,
+   "macros": 81,
+   "out_of_canvas_boxes": 4,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9383745789527893,
+    0.95670086145401
+   ]
+  },
+  "bp68": {
+   "cases": 480,
+   "macros": 68,
+   "out_of_canvas_boxes": 3,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.961561381816864,
+    0.9716172218322754
+   ]
+  },
+  "bp_be12": {
+   "cases": 800,
+   "macros": 12,
+   "out_of_canvas_boxes": 30,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9288273453712463,
+    0.9303478002548218
+   ]
+  },
+  "bp_fe38": {
+   "cases": 798,
+   "macros": 38,
+   "out_of_canvas_boxes": 5,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9233823418617249,
+    0.9860575199127197
+   ]
+  },
+  "bp_multi57": {
+   "cases": 797,
+   "macros": 57,
+   "out_of_canvas_boxes": 15,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9309945702552795,
+    0.9646637439727783
+   ]
+  },
+  "bp_multi": {
+   "cases": 719,
+   "macros": 26,
+   "out_of_canvas_boxes": 29,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9515174627304077,
+    0.988692045211792
+   ]
+  },
+  "swerv_wrapper43": {
+   "cases": 800,
+   "macros": 43,
+   "out_of_canvas_boxes": 14,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9688106775283813,
+    0.9711154699325562
+   ]
+  },
+  "vga_lcd": {
+   "cases": 155,
+   "macros": 62,
+   "out_of_canvas_boxes": 0,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9472461342811584,
+    0.949044942855835
+   ]
+  },
+  "dft68": {
+   "cases": 160,
+   "macros": 68,
+   "out_of_canvas_boxes": 0,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9465103149414062,
+    0.9507178664207458
+   ]
+  },
+  "or1200": {
+   "cases": 160,
+   "macros": 36,
+   "out_of_canvas_boxes": 0,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9197431802749634,
+    0.9556555151939392
+   ]
+  },
+  "mor1kx": {
+   "cases": 160,
+   "macros": 78,
+   "out_of_canvas_boxes": 2,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9716933965682983,
+    0.9772750735282898
+   ]
+  },
+  "ethernet": {
+   "cases": 160,
+   "macros": 64,
+   "out_of_canvas_boxes": 0,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9409405589103699,
+    0.9496901035308838
+   ]
+  },
+  "VeriGPU": {
+   "cases": 160,
+   "macros": 12,
+   "out_of_canvas_boxes": 0,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.8925105929374695,
+    0.8957676887512207
+   ]
+  },
+  "isa_npu": {
+   "cases": 160,
+   "macros": 15,
+   "out_of_canvas_boxes": 10,
+   "max_overlap_rel_min_area": 0.0,
+   "cases_overlap_gt_1e3": 0,
+   "x_range": [
+    -0.9485654234886169,
+    0.9096812605857849
+   ]
+  }
+ }
+}

@@ -1,0 +1,12 @@
+case_id	design	reason
+bp_fe38__ds20__s0238	bp_fe38	flow_failed:exit_code=2 stalled=0 end=2026-10-16T09:23:47+08:00
+bp_fe38__ds20__s0447	bp_fe38	flow_failed:exit_code=2 stalled=0 end=2026-10-17T06:37:28+08:00
+bp_multi57__ds20__s0100	bp_multi57	flow_failed:exit_code=2 stalled=0 end=2026-10-16T06:01:35+08:00
+bp_multi57__ds20__s0168	bp_multi57	flow_failed:exit_code=2 stalled=0 end=2026-10-16T10:16:25+08:00
+bp_multi57__ds20__s0410	bp_multi57	flow_failed:exit_code=2 stalled=0 end=2026-10-17T06:03:53+08:00
+bp_multi__ds20__s0217__m10um	bp_multi	flow_failed:exit_code=2 stalled=0 end=2026-10-16T08:01:59+08:00
+vga_lcd__ds20__s0009	vga_lcd	flow_failed:exit_code=2 stalled=0 end=2026-10-16T04:54:58+08:00
+vga_lcd__ds20__s0038	vga_lcd	flow_failed:exit_code=2 stalled=0 end=2026-10-16T04:45:20+08:00
+vga_lcd__ds20__s0083__m10um	vga_lcd	flow_timeout:cts (running 5h04m on IN-010, killed 2026-10-16T12:56 by operator; sibling m2um failed RSZ-0060 in CTS; vga_lcd p90 ~35 min)
+vga_lcd__ds20__s0083__m2um	vga_lcd	flow_failed:exit_code=2 stalled=0 end=2026-10-16T08:13:32+08:00
+vga_lcd__ds20__s0097	vga_lcd	flow_failed:exit_code=2 stalled=0 end=2026-10-16T05:00:41+08:00

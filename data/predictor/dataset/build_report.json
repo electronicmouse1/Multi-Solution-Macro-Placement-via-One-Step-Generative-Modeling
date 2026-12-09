@@ -1,0 +1,117 @@
+{
+ "designs": {
+  "ariane81": {
+   "n": 720,
+   "A": 576,
+   "B": 144,
+   "raw_checked": 60,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 720
+  },
+  "bp68": {
+   "n": 480,
+   "A": 384,
+   "B": 96,
+   "raw_checked": 60,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 480
+  },
+  "bp_be12": {
+   "n": 800,
+   "A": 640,
+   "B": 160,
+   "raw_checked": 60,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 800
+  },
+  "bp_fe38": {
+   "n": 798,
+   "A": 638,
+   "B": 160,
+   "raw_checked": 60,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 798
+  },
+  "bp_multi57": {
+   "n": 797,
+   "A": 637,
+   "B": 160,
+   "raw_checked": 54,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 797
+  },
+  "bp_multi": {
+   "n": 719,
+   "A": 576,
+   "B": 143,
+   "raw_checked": 59,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 719
+  },
+  "swerv_wrapper43": {
+   "n": 800,
+   "A": 640,
+   "B": 160,
+   "raw_checked": 60,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 800
+  },
+  "vga_lcd": {
+   "n": 155,
+   "A": 125,
+   "B": 30,
+   "raw_checked": 58,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 155
+  },
+  "dft68": {
+   "n": 160,
+   "A": 128,
+   "B": 32,
+   "raw_checked": 60,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 160
+  },
+  "or1200": {
+   "n": 160,
+   "A": 128,
+   "B": 32,
+   "raw_checked": 60,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 160
+  },
+  "mor1kx": {
+   "n": 160,
+   "A": 128,
+   "B": 32,
+   "raw_checked": 60,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 160
+  },
+  "ethernet": {
+   "n": 160,
+   "A": 128,
+   "B": 32,
+   "raw_checked": 60,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 160
+  },
+  "VeriGPU": {
+   "n": 160,
+   "A": 128,
+   "B": 32,
+   "raw_checked": 60,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 160
+  },
+  "isa_npu": {
+   "n": 160,
+   "A": 128,
+   "B": 32,
+   "raw_checked": 60,
+   "raw_max_err": 0.0,
+   "timing_export_valid": 160
+  }
+ },
+ "excluded": 11
+}

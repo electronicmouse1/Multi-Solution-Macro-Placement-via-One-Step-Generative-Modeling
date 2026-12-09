@@ -35,7 +35,8 @@ placers, and screening recovers over 95% of the gain of routing every candidate 
 * [scripts](scripts) contains the entry points: generator training (`phase2/imf_continue_gp.py`, with the config
   composition in `phase1/remote_validation.py`) and candidate scoring with the predictor (`predictor/score_cands.py`).
 * [checkpoints](checkpoints) stores the trained generator and the six checkpoints of the frozen predictor ensemble.
-* [data](data) stores the released candidate pools and the DEF files of our placements in Table I.
+* [data](data) stores the released candidate pools, the DEF files of our placements in Table I and the training data
+  of the PPA predictor.
 * [legalizers](legalizers) contains the macro legalizers: LP_heuristic (`legalizers/lp_heuristic`), used for our
   results and the default legalization step of the pipeline, and unmodified copies of the baseline legalizers
   (FlowPlace V0 and soft, ChipDiffusion) for reference.
@@ -88,14 +89,14 @@ The predictor is a frozen ensemble of six models with the same architecture (`mo
 6,000 steps): `P1_v1_s{0,1,2}` are trained on the first labelled set and `P1_v2_s{0,1,2}` on the extended set of 6,229
 GRT-labelled placements of 14 ChiPBench circuits; none of the test designs is used for training. Train one member with:
 ```
-python -m ppa_surrogate.train2 --model macro --prior-fixed --data D/dataset --static D/static_v2 \
-    --stdcell D/stdcell --out runs/P1_s0 --seed 0
+python -m ppa_surrogate.train2 --model macro --prior-fixed --data data/predictor/dataset --static data/predictor/static_v2 \
+    --stdcell data/predictor/stdcell --out runs/P1_s0 --seed 0
 ```
 The full resolved arguments of each member are in `checkpoints/predictor/*_config.json`. To score a pool of legal
 placements (one `<design>.npz` per design in `IN_DIR`, format in the script's docstring), run:
 ```
-python scripts/predictor/score_cands.py IN_DIR OUT --static-dir D/static_v2 --stdcell-dir D/stdcell \
-    --names-dir D/dataset ariane133
+python scripts/predictor/score_cands.py IN_DIR OUT --static-dir data/predictor/static_v2 --stdcell-dir data/predictor/stdcell \
+    --names-dir data/predictor/dataset ariane133
 ```
 The script checks the checkpoints against `checkpoints/predictor/SHA256SUMS` and writes the ensemble-averaged costs for
 WL, WNS and TNS (lower is better), which screening ranks by their mean.
@@ -142,8 +143,14 @@ cores. Our flow follows the OpenROAD evaluation of FlowPlace.
   [FlowPlace](https://github.com/lamda-bbo/flowplace); please use their data generation scripts. The results of the
   current version are based on the synthetic dataset of FlowPlace, available on the
   [FlowPlace Release page](https://github.com/lamda-bbo/flowplace/releases).
-* **PPA predictor.** The training data of the predictor (GRT-labelled placements of 14 ChiPBench circuits) will be
-  uploaded after the maintenance of our server is finished.
+* **PPA predictor.** [`data/predictor`](data/predictor) holds the training data of the predictor:
+  * `dataset/`: the 6,229 GRT-labelled placements of the 14 ChiPBench training circuits, one `.pt` per circuit
+    (`excluded.tsv` lists the placements dropped because their flow failed or timed out);
+  * `static_v2/`: the static netlist features of the 20 designs (training circuits and scored designs);
+  * `stdcell/`: the std-cell cluster proxy of the same 20 designs;
+  * `v1_ids.json`: the sample ids of the first labelled set (3,511 placements, a subset of `dataset/`) used by
+    `P1_v1_s{0,1,2}`;
+  * `SHA256SUMS`: checksums of all files.
 
 ## Acknowledgement
 

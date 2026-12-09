@@ -1,0 +1,388 @@
+{
+ "ariane81": {
+  "macros": 81,
+  "macro_pins": 8289,
+  "mm_nets": 451,
+  "table_pins": 5196,
+  "orient": {
+   "N": 23,
+   "S": 13,
+   "FN": 29,
+   "FS": 16
+  },
+  "clock_ns": 4.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 8289.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 3016,
+   "legacy_table_nets": 451
+  }
+ },
+ "bp68": {
+  "macros": 68,
+  "macro_pins": 32028,
+  "mm_nets": 116,
+  "table_pins": 3827,
+  "orient": {
+   "N": 19,
+   "S": 18,
+   "FN": 19,
+   "FS": 12
+  },
+  "clock_ns": 5.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 32028.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 513,
+   "legacy_table_nets": 116
+  }
+ },
+ "bp_be12": {
+  "macros": 12,
+  "macro_pins": 4177,
+  "mm_nets": 23,
+  "table_pins": 607,
+  "orient": {
+   "N": 4,
+   "S": 2,
+   "FN": 3,
+   "FS": 3
+  },
+  "clock_ns": 2.6,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 4177.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 159,
+   "legacy_table_nets": 23
+  }
+ },
+ "bp_fe38": {
+  "macros": 38,
+  "macro_pins": 6203,
+  "mm_nets": 551,
+  "table_pins": 2412,
+  "orient": {
+   "N": 17,
+   "S": 1,
+   "FN": 17,
+   "FS": 3
+  },
+  "clock_ns": 1.8,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 6203.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 1451,
+   "legacy_table_nets": 551
+  }
+ },
+ "bp_multi57": {
+  "macros": 57,
+  "macro_pins": 13811,
+  "mm_nets": 181,
+  "table_pins": 1967,
+  "orient": {
+   "N": 17,
+   "S": 9,
+   "FN": 17,
+   "FS": 14
+  },
+  "clock_ns": 5.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 13811.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 615,
+   "legacy_table_nets": 181
+  }
+ },
+ "bp_multi": {
+  "macros": 26,
+  "macro_pins": 5439,
+  "mm_nets": 112,
+  "table_pins": 1499,
+  "orient": {
+   "N": 4,
+   "S": 10,
+   "FN": 4,
+   "FS": 8
+  },
+  "clock_ns": 1.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 5439.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 412,
+   "legacy_table_nets": 112
+  }
+ },
+ "swerv_wrapper43": {
+  "macros": 43,
+  "macro_pins": 4223,
+  "mm_nets": 350,
+  "table_pins": 1546,
+  "orient": {
+   "N": 11,
+   "S": 9,
+   "FN": 13,
+   "FS": 10
+  },
+  "clock_ns": 2.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 4223.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 1546,
+   "legacy_table_nets": 350
+  }
+ },
+ "vga_lcd": {
+  "macros": 62,
+  "macro_pins": 2238,
+  "mm_nets": 65,
+  "table_pins": 1538,
+  "orient": {
+   "N": 14,
+   "S": 8,
+   "FN": 32,
+   "FS": 8
+  },
+  "clock_ns": 2.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 2238.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 1439,
+   "legacy_table_nets": 65
+  }
+ },
+ "dft68": {
+  "macros": 68,
+  "macro_pins": 5032,
+  "mm_nets": 633,
+  "table_pins": 2448,
+  "orient": {
+   "N": 29,
+   "S": 8,
+   "FN": 22,
+   "FS": 9
+  },
+  "clock_ns": 1.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 5032.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 2432,
+   "legacy_table_nets": 633
+  }
+ },
+ "or1200": {
+  "macros": 36,
+  "macro_pins": 775,
+  "mm_nets": 92,
+  "table_pins": 511,
+  "orient": {
+   "N": 10,
+   "S": 7,
+   "FN": 14,
+   "FS": 5
+  },
+  "clock_ns": 8.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 775.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 485,
+   "legacy_table_nets": 92
+  }
+ },
+ "mor1kx": {
+  "macros": 78,
+  "macro_pins": 1972,
+  "mm_nets": 202,
+  "table_pins": 1477,
+  "orient": {
+   "N": 30,
+   "S": 12,
+   "FN": 28,
+   "FS": 8
+  },
+  "clock_ns": 1.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 1972.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 1472,
+   "legacy_table_nets": 202
+  }
+ },
+ "ethernet": {
+  "macros": 64,
+  "macro_pins": 768,
+  "mm_nets": 19,
+  "table_pins": 640,
+  "orient": {
+   "N": 24,
+   "S": 4,
+   "FN": 32,
+   "FS": 4
+  },
+  "clock_ns": 10.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 768.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 640,
+   "legacy_table_nets": 19
+  }
+ },
+ "VeriGPU": {
+  "macros": 12,
+  "macro_pins": 1176,
+  "mm_nets": 2,
+  "table_pins": 336,
+  "orient": {
+   "N": 1,
+   "S": 6,
+   "FS": 5
+  },
+  "clock_ns": 1.2,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 1176.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 24,
+   "legacy_table_nets": 2
+  }
+ },
+ "isa_npu": {
+  "macros": 15,
+  "macro_pins": 2195,
+  "mm_nets": 67,
+  "table_pins": 679,
+  "orient": {
+   "N": 9,
+   "FN": 1,
+   "FS": 5
+  },
+  "clock_ns": 2.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 2195.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 299,
+   "legacy_table_nets": 67
+  }
+ },
+ "ariane133": {
+  "macros": 132,
+  "macro_pins": 7788,
+  "mm_nets": 452,
+  "table_pins": 5676,
+  "orient": {
+   "N": 59,
+   "FS": 73
+  },
+  "clock_ns": 3.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 3664.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 3664,
+   "legacy_table_nets": 452
+  }
+ },
+ "ariane136": {
+  "macros": 136,
+  "macro_pins": 8024,
+  "mm_nets": 457,
+  "table_pins": 5848,
+  "orient": {
+   "N": 62,
+   "FS": 74
+  },
+  "clock_ns": 3.0,
+  "legacy": {
+   "sizes_max_abs_diff": 0.0,
+   "legacy_pin_count_sum": 3724.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 3724,
+   "legacy_table_nets": 457
+  }
+ },
+ "bp": {
+  "macros": 24,
+  "macro_pins": 5036,
+  "mm_nets": 45,
+  "table_pins": 1229,
+  "orient": {
+   "N": 15,
+   "FS": 9
+  },
+  "clock_ns": 2.0,
+  "legacy": {
+   "sizes_max_abs_diff": 1.862645149230957e-09,
+   "legacy_pin_count_sum": 276.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 276,
+   "legacy_table_nets": 45
+  }
+ },
+ "bp_be": {
+  "macros": 10,
+  "macro_pins": 1983,
+  "mm_nets": 23,
+  "table_pins": 604,
+  "orient": {
+   "N": 5,
+   "FS": 5
+  },
+  "clock_ns": 1.8,
+  "legacy": {
+   "sizes_max_abs_diff": 2.9802322387695312e-08,
+   "legacy_pin_count_sum": 156.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 156,
+   "legacy_table_nets": 23
+  }
+ },
+ "bp_fe": {
+  "macros": 11,
+  "macro_pins": 2163,
+  "mm_nets": 15,
+  "table_pins": 606,
+  "orient": {
+   "N": 6,
+   "FS": 5
+  },
+  "clock_ns": 1.4,
+  "legacy": {
+   "sizes_max_abs_diff": 2.9802322387695312e-08,
+   "legacy_pin_count_sum": 101.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 101,
+   "legacy_table_nets": 15
+  }
+ },
+ "swerv_wrapper": {
+  "macros": 28,
+  "macro_pins": 3144,
+  "mm_nets": 213,
+  "table_pins": 1140,
+  "orient": {
+   "N": 11,
+   "FS": 17
+  },
+  "clock_ns": 2.0,
+  "legacy": {
+   "sizes_max_abs_diff": 2.9802322387695312e-08,
+   "legacy_pin_count_sum": 1140.0,
+   "legacy_net_degree_equal": true,
+   "legacy_table_pins": 1140,
+   "legacy_table_nets": 213
+  }
+ }
+}
