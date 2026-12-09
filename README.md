@@ -144,8 +144,7 @@ cores. Our flow follows the OpenROAD evaluation of FlowPlace.
   current version are based on the synthetic dataset of FlowPlace, available on the
   [FlowPlace Release page](https://github.com/lamda-bbo/flowplace/releases).
 * **PPA predictor.** [`data/predictor`](data/predictor) holds the training data of the predictor:
-  * `dataset/`: the 6,229 GRT-labelled placements of the 14 ChiPBench training circuits, one `.pt` per circuit
-    (`excluded.tsv` lists the placements dropped because their flow failed or timed out);
+  * `dataset/`: the 6,229 GRT-labelled placements of the 14 ChiPBench training circuits, one `.pt` per circuit;
   * `static_v2/`: the static netlist features of the 20 designs (training circuits and scored designs);
   * `stdcell/`: the std-cell cluster proxy of the same 20 designs;
   * `v1_ids.json`: the sample ids of the first labelled set (3,511 placements, a subset of `dataset/`) used by
