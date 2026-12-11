@@ -1,0 +1,7 @@
+# Baseline: FlowPlace hard projection (legalizers/flowplace_v0), applied once to each sample.
+legalization:
+  mode: flowplace_v0
+  grid_res: 128
+  w_reg: 0.1
+  w_dist: 1.0
+  padding: 0.001

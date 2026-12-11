@@ -1,6 +1,7 @@
-"""D+ bank-shape variants (ariane study, 2026-10-10). projections_dplus is not modified: the bank-shaping helpers it calls
-(_band for banks that reach an edge, _soft_array for every bank) are swapped only for the duration of one call.
-Big-macro logic (size-weighted outward targets, dp_bank_area split, IO clearance) is untouched.
+"""D+ bank-shape variants from the Ariane study (2026-10-10).
+
+Each projection selects its own bank builders. The outward targets, area cap
+and IO clearance are shared across the bank shapes.
 
 dps_mode
   "band"  D+ unchanged (fewest layers with band length <= dp_band_frac * edge)
@@ -19,7 +20,6 @@ dps_mode
           band, so designs without small-macro bands get bit-identical layouts.
 """
 import math
-from contextlib import contextmanager
 
 import numpy as np
 from scipy.optimize import linear_sum_assignment
@@ -71,7 +71,7 @@ def _cand_band_fn(p, dom, log):
 
     def band(mem, raw_c, w, h, gin, side, edge_len, frac):
         if w * h > p["dps_small_frac"] * die:          # large macros: D+ unchanged
-            return _ORIG_BAND(mem, raw_c, w, h, gin, side, edge_len, frac)
+            return dpm._band(mem, raw_c, w, h, gin, side, edge_len, frac)
         span = np.ptp(raw_c[mem], 0) + [w, h]
         target = math.log(span[0] / span[1])
         cands = []
@@ -92,7 +92,7 @@ def _cand_band_fn(p, dom, log):
         if ok:
             _, name, B = min(ok, key=lambda t: t[0])
         else:
-            name, B = "dplus_band", _ORIG_BAND(mem, raw_c, w, h, gin, side, edge_len, frac)
+            name, B = "dplus_band", dpm._band(mem, raw_c, w, h, gin, side, edge_len, frac)
         log.append(dict(n=len(mem), side=side, pick=name, shape=f"{B['shape'][0]}x{B['shape'][1]}"))
         return B
     return band
@@ -103,7 +103,7 @@ def _elong_band_fn(p, dom, log):
 
     def band(mem, raw_c, w, h, gin, side, edge_len, frac):
         if w * h > p["dps_small_frac"] * die:          # large macros: D+ unchanged
-            return _ORIG_BAND(mem, raw_c, w, h, gin, side, edge_len, frac)
+            return dpm._band(mem, raw_c, w, h, gin, side, edge_len, frac)
         span = np.ptp(raw_c[mem], 0) + [w, h]
         ax_len = 1 if side < 2 else 0                    # along-edge axis
         raw_el = span[ax_len] / span[1 - ax_len]
@@ -123,7 +123,7 @@ def _elong_band_fn(p, dom, log):
         if ok:
             _, _, name, B = min(ok, key=lambda t: (t[0], t[1]))
         else:
-            name, B = "dplus_band", _ORIG_BAND(mem, raw_c, w, h, gin, side, edge_len, frac)
+            name, B = "dplus_band", dpm._band(mem, raw_c, w, h, gin, side, edge_len, frac)
         log.append(dict(n=len(mem), side=side, pick=name, shape=f"{B['shape'][0]}x{B['shape'][1]}", raw_el=round(float(raw_el), 2)))
         return B
     return band
@@ -134,7 +134,7 @@ def _minl_band_fn(p, dom, log):
     die = (dom[2] - dom[0]) * (dom[3] - dom[1])
 
     def band(mem, raw_c, w, h, gin, side, edge_len, frac):
-        B = _ORIG_BAND(mem, raw_c, w, h, gin, side, edge_len, frac)
+        B = dpm._band(mem, raw_c, w, h, gin, side, edge_len, frac)
         if w * h > p["dps_small_frac"] * die:
             return B
         layers = B["shape"][1] if side < 2 else B["shape"][0]
@@ -159,55 +159,40 @@ def _ref_soft_array(mem, ref, size, raw_c, p):
     return dict(cell=cell, off=off, dims=dims, cen=lo + dims / 2, shape=(len(set(rows)), len(set(cols))))
 
 
-_ORIG_BAND, _ORIG_SOFT = dpm._band, dpm._soft_array
-
-
-@contextmanager
-def _patched(band=None, soft=None):
-    try:
-        if band is not None:
-            dpm._band = band
-        if soft is not None:
-            dpm._soft_array = soft
-        yield
-    finally:
-        dpm._band, dpm._soft_array = _ORIG_BAND, _ORIG_SOFT
-
-
-def project_dps(inst, p=DPS_DEFAULTS):
+def project_dps(inst, p=DPS_DEFAULTS, *, guided=False, reference_l1=False):
     mode = p.get("dps_mode", "band")
     q = dict(p)
     log = []
-    if mode == "band":
-        ll, info = dpm.project_dp(inst, q)
-    elif mode == "keep":
+    band, bank_array = dpm._band, dpm._soft_array
+    if mode in ("keep", "ref"):
         q["dp_band"] = False
-        ll, info = dpm.project_dp(inst, q)
-    elif mode == "ref":
-        q["dp_band"] = False
-        with _patched(soft=_ref_soft_array):
-            ll, info = dpm.project_dp(inst, q)
-    elif mode == "cand":
-        q["dp_band"] = True
+        if mode == "ref":
+            bank_array = _ref_soft_array
+    elif mode in ("cand", "minl", "elong"):
         from lp_common import domain
-        with _patched(band=_cand_band_fn(q, domain(inst), log)):
-            ll, info = dpm.project_dp(inst, q)
-    elif mode == "minl":
+        build_band = {"cand": _cand_band_fn, "minl": _minl_band_fn, "elong": _elong_band_fn}[mode]
         q["dp_band"] = True
-        from lp_common import domain
-        with _patched(band=_minl_band_fn(q, domain(inst), log)):
-            ll, info = dpm.project_dp(inst, q)
-    elif mode == "elong":
-        q["dp_band"] = True
-        from lp_common import domain
-        with _patched(band=_elong_band_fn(q, domain(inst), log)):
-            ll, info = dpm.project_dp(inst, q)
-    else:
+        band = build_band(q, domain(inst), log)
+    elif mode != "band":
         raise ValueError(f"unknown dps_mode {mode}")
+
+    ll, info = dpm.project_dp(inst, q, guided=guided, reference_l1=reference_l1, band=band, bank_array=bank_array)
     info["dps_mode"] = mode
     if log:
         info["dps_shapes"] = log
     return ll, info
 
 
-VARIANTS_DPS = dict(DPS=with_pin_keepout(project_dps))
+def project_dps_guided(inst, p=DPS_DEFAULTS):
+    return project_dps(inst, p, guided=True)
+
+
+def project_dps_reference_l1(inst, p=DPS_DEFAULTS):
+    return project_dps(inst, p, guided=True, reference_l1=True)
+
+
+VARIANTS_DPS = dict(
+    DPS=with_pin_keepout(project_dps),
+    GUIDED=with_pin_keepout(project_dps_guided),
+    REFERENCE_L1=with_pin_keepout(project_dps_reference_l1),
+)

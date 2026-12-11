@@ -48,24 +48,9 @@ def main(cfg):
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     torch.manual_seed(cfg.seed)
 
-    # Prepare legalization function
-    if cfg.legalization.mode in [None, "none", "None", ""]:
-        legalize_fn = None
-    elif cfg.legalization.mode == "scheduled":
-        def legalize_fn(x, cond):
-            return legalization.legalize(
-                x, 
-                cond,
-                **cfg.legalization,
-                )
-    elif cfg.legalization.mode == "opt":
-        def legalize_fn(x, cond):
-            return legalization.legalize_opt(
-                x, 
-                cond,
-                **cfg.legalization,
-                )
-    elif cfg.legalization.mode in ("dreamplace", "dreamplace_local", "dreamplace_cascade"):
+    # Prepare legalization function, chosen with legalizer@_global_=<name>: lp_heuristic (default), flowplace_v0,
+    # flowplace_soft, chipdiffusion, lp_v0 / lp_v1 (placeholders) or none; see legalizers/select_legalizer.py.
+    if cfg.legalization.mode in ("dreamplace", "dreamplace_local", "dreamplace_cascade"):
         # Optional endpoint backend; legacy modes keep their original call paths.
         import dreamplace_legalization
 
@@ -73,14 +58,6 @@ def main(cfg):
             return dreamplace_legalization.legalize(
                 x, cond, **OmegaConf.to_container(cfg.legalization, resolve=True)
             )
-    elif cfg.legalization.mode == "lp_heuristic":
-        # Default: the LP_heuristic legalizer used for the results of the paper (see legalizers/lp_heuristic/legalize.py).
-        import sys
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "legalizers"))
-        from lp_heuristic import legalize_graph
-
-        def legalize_fn(x, cond):
-            return legalize_graph(x, cond, **OmegaConf.to_container(cfg.legalization, resolve=True))
     elif cfg.legalization.mode in ("B_grid", "hard_grid"):
         import grid_repair_legalization
 
@@ -88,6 +65,11 @@ def main(cfg):
             return grid_repair_legalization.legalize(
                 x, cond, **OmegaConf.to_container(cfg.legalization, resolve=True)
             )
+    else:
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "legalizers"))
+        from select_legalizer import build_legalize_fn
+        legalize_fn = build_legalize_fn(OmegaConf.to_container(cfg.legalization, resolve=True))
     # Prepare pre and post processing functions. Note that postprocess fns are applied in reverse order
     preprocess_fns = []
     postprocess_fns = []

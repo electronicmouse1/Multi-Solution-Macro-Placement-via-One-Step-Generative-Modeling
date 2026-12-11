@@ -1,6 +1,8 @@
-# Default legalizer: LP_heuristic (legalizers/lp_heuristic/legalize.py), the legalizer used for the results of the paper.
+# LP_heuristic (legalizers/lp_heuristic), the default legalizer. variant: dp_s20 (default), guided, reference_l1 or paper.
 # metadata: per-design JSON {canvas_um, core_um, names}; or metadata_dir with <benchmark_name>.json files.
 legalization:
   mode: lp_heuristic
+  variant: dp_s20
+  prefer_legacy: true  # Tie-break only for variant: paper.
   metadata: null
   metadata_dir: null

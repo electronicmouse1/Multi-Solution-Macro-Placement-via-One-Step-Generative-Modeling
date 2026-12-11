@@ -37,9 +37,8 @@ placers, and screening recovers over 95% of the gain of routing every candidate 
 * [checkpoints](checkpoints) stores the trained generator and the six checkpoints of the frozen predictor ensemble.
 * [data](data) stores the released candidate pools, the DEF files of our placements in Table I and the training data
   of the PPA predictor.
-* [legalizers](legalizers) contains the macro legalizers: LP_heuristic (`legalizers/lp_heuristic`), used for our
-  results and the default legalization step of the pipeline, and unmodified copies of the baseline legalizers
-  (FlowPlace V0 and soft, ChipDiffusion) for reference.
+* [legalizers](legalizers) contains the macro legalizers, selected with `legalizer@_global_=<name>`:
+  `lp_heuristic` (default) and the baseline legalizers `flowplace_v0`, `flowplace_soft` and `chipdiffusion`.
 * [common](common) contains checkpointing, logging and metric helpers.
 
 ## Installation

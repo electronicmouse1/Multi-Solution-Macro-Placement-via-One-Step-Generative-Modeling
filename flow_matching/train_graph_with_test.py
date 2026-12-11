@@ -59,32 +59,12 @@ def main(cfg):
     print(f"saving checkpoints to: {log_dir}")
     torch.manual_seed(cfg.seed)
 
-    # Prepare legalization function
-    if cfg.legalization.mode in [None, "none", "None", ""]:
-        legalize_fn = None
-    elif cfg.legalization.mode == "scheduled":
-        def legalize_fn(x, cond):
-            return legalization.legalize(
-                x, 
-                cond,
-                **cfg.legalization,
-                )
-    elif cfg.legalization.mode == "opt":
-        def legalize_fn(x, cond):
-            return legalization.legalize_opt(
-                x, 
-                cond,
-                **cfg.legalization,
-                )
-    if cfg.legalization.mode == "lp_heuristic":
-        # Default: the LP_heuristic legalizer used for the results of the paper (see legalizers/lp_heuristic/legalize.py).
-        import os
-        import sys
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "legalizers"))
-        from lp_heuristic import legalize_graph
-
-        def legalize_fn(x, cond):
-            return legalize_graph(x, cond, **OmegaConf.to_container(cfg.legalization, resolve=True))
+    # Prepare legalization function, chosen with legalizer@_global_=<name>: lp_heuristic (default), flowplace_v0,
+    # flowplace_soft, chipdiffusion, lp_v0 / lp_v1 (placeholders) or none; see legalizers/select_legalizer.py.
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "legalizers"))
+    from select_legalizer import build_legalize_fn
+    legalize_fn = build_legalize_fn(OmegaConf.to_container(cfg.legalization, resolve=True))
     print(f"Using legalization: {cfg.legalization.mode}")
     print(f"Using guidance: {cfg.model.guidance_mode}")
     # Prepare pre and post processing functions. Note that postprocess fns are applied in reverse order

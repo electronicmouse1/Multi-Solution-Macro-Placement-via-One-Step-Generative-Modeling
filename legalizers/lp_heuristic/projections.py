@@ -7,6 +7,7 @@ C  : cluster -> array (Hungarian slot assignment) -> block-level constraint-grap
 V0 is the untouched FlowPlace legalizer and is run separately from flow_matching.
 """
 import math
+from typing import NamedTuple
 
 import numpy as np
 import scipy.sparse as sp
@@ -141,16 +142,34 @@ def _fit_axes(ll, size, dom, rel, alt, gap_fn, max_iter=None, locked=None):
     raise RuntimeError("could not fit constraint graph into domain")
 
 
-def solve_lp(ll0, size, dom, fixed, w_disp, gap_fn, align=(), pack=(), edge=(), rel=None, ref_ll=None, anchor=(), box=None,
-             lines=(), locked=None, fit=True):
-    """min sum w_disp|p-p0| + sum w|p_i-p_j| (align) + pack/edge linear terms, s.t. pair separation.
+class BoundAnchor(NamedTuple):
+    """A coordinate reference at an endpoint of this solve's feasible interval."""
+    node: int
+    axis: int
+    upper: bool
+    weight: float
 
-    ll0 is the displacement target; ref_ll (default ll0) defines the pair relations / ordering.
-    gap_fn(i, j, ax) -> required spacing between i and j along ax; j=None -> boundary margin.
-    align: (i, j, ax, w)   pack: (i, j, ax, w)   edge: (i, side, w) side in {0:L,1:R,2:B,3:T}
-    anchor: (i, ax, target, w, offset) adds w*|p_i + offset - target| (closed-loop logic attraction)
-    lines: (members, ax, w) adds one free line coordinate L and w*|p_i - L| for every member (shared alignment line)
-    locked: pairs whose relation must not be flipped while fitting; fit=False uses `rel` as given
+    @classmethod
+    def from_side(cls, node, side, weight):
+        axis, endpoint = divmod(side, 2)  # L, R, B, T
+        return cls(node, axis, bool(endpoint), weight)
+
+
+def solve_lp(ll0, size, dom, fixed, w_disp, gap_fn, align=(), pack=(), edge=(), rel=None, ref_ll=None, anchor=(), box=None,
+             lines=(), locked=None, fit=True, displacement_cap=None):
+    """Eq. (6) with a prepared reference, physical spacing and optional structure terms.
+
+    Write p = X - size/2 for each physical lower-left corner. Then
+    |p - ll0| = |X - (ll0 + size/2)|. A directed edge (i, j, a) in E_x or
+    E_y imposes p[i,a] + size[i,a] + gap <= p[j,a]. The fixed mask pins p
+    to ll0 and the domain bounds contain the effective footprint.
+
+    Minimize the weighted L1 displacement plus the enabled L1 residuals for
+    bank lines, alignment, anchors, packing and boundary distances. ref_ll
+    selects the directions, while ll0 supplies displacement targets. DPa_s20
+    uses macro-size weights and keeps its historical bank and outward rules.
+    objective reports the historical HiGHS cost (without constant terms).
+    l1_objective includes the constants for packing and boundary distances.
     """
     n = len(ll0)
     ref = ll0 if ref_ll is None else ref_ll
@@ -163,56 +182,77 @@ def solve_lp(ll0, size, dom, fixed, w_disp, gap_fn, align=(), pack=(), edge=(), 
         rel, flipped = _fit_axes(ref, size, dom, dict(rel), alt, gap_fn, locked=locked)
     else:
         flipped = 0
-    align, anchor, lines = list(align), list(anchor), list(lines)
+    # Point anchors need an epigraph. Endpoint anchors have a known slope
+    # over their whole feasible interval and share the displacement variable.
+    align, lines = list(align), list(lines)
+    point_anchors, bound_anchors = [], []
+    for reference in anchor:
+        if isinstance(reference, BoundAnchor):
+            bound_anchors.append(reference)
+        else:
+            point_anchors.append(reference)
+    # Compatibility with callers that supply historical (node, side, weight) terms.
+    bound_anchors.extend(BoundAnchor.from_side(*term) for term in edge)
     m = len(align)
-    na = len(anchor)
+    na = len(point_anchors)
     nl = len(lines)
     nlm = sum(len(L[0]) for L in lines)
     base_l = 4 * n + m + na          # line coordinate variables
     base_lm = base_l + nl            # per-member |p_i - L| auxiliaries
     nv = 4 * n + m + na + nl + nlm
-    X = lambda i, ax: i + ax * n
+    # Keep the historical column and row order so ties select the same layout.
+    def position(i, axis):
+        return i + axis * n
+
     rows, cols, vals, b = [], [], [], []
-    r = 0
-
-    def add(terms, rhs):
-        nonlocal r
-        for col, v in terms:
-            rows.append(r); cols.append(col); vals.append(v)
-        b.append(rhs); r += 1
-
-    for i in range(n):
-        for ax in (0, 1):
-            add([(X(i, ax), 1), (2 * n + X(i, ax), -1)], ll0[i, ax])
-            add([(X(i, ax), -1), (2 * n + X(i, ax), -1)], -ll0[i, ax])
-    for (i, j), ax in rel.items():
-        f, s = _order(c0, i, j, ax)
-        add([(X(f, ax), 1), (X(s, ax), -1)], -size[f, ax] - gap_fn(f, s, ax))
     cost = np.zeros(nv)
-    cost[2 * n:4 * n] = np.r_[w_disp, w_disp]
-    for k, (i, j, ax, w) in enumerate(align):
-        add([(X(i, ax), 1), (X(j, ax), -1), (4 * n + k, -1)], 0.0)
-        add([(X(i, ax), -1), (X(j, ax), 1), (4 * n + k, -1)], 0.0)
-        cost[4 * n + k] = w
-    for k, (i, ax, target, w, off) in enumerate(anchor):
-        col = 4 * n + m + k
-        add([(X(i, ax), 1), (col, -1)], target - off)
-        add([(X(i, ax), -1), (col, -1)], off - target)
-        cost[col] = w
-    col = base_lm
-    for li, (members, ax, w) in enumerate(lines):
+
+    def at_most(terms, rhs):
+        row = len(b)
+        for column, value in terms:
+            rows.append(row)
+            cols.append(column)
+            vals.append(value)
+        b.append(rhs)
+
+    def absolute_deviation(terms, slack, weight, rhs=(0.0, 0.0)):
+        """Add weight * |sum(terms) - target|. The two RHSs are +target and -target."""
+        at_most([*terms, (slack, -1)], rhs[0])
+        at_most([(col, -value) for col, value in terms] + [(slack, -1)], rhs[1])
+        cost[slack] = weight
+
+    w_disp = np.atleast_1d(w_disp)
+    # Eq. (6) objective: distance to the prepared reference on each axis.
+    for i in range(n):
+        for axis in (0, 1):
+            col = position(i, axis)
+            target = ll0[i, axis]
+            absolute_deviation([(col, 1)], 2 * n + col, w_disp[i], (target, -target))
+
+    # E_x and E_y keep the directions selected by the reference layout.
+    separation = {}
+    for (i, j), axis in rel.items():
+        first, second = _order(c0, i, j, axis)
+        distance = size[first, axis] + gap_fn(first, second, axis)
+        separation[first, second, axis] = distance
+        at_most([(position(first, axis), 1), (position(second, axis), -1)], -distance)
+
+    if displacement_cap is not None:
+        at_most(list(zip(range(2 * n, 4 * n), cost[2 * n:4 * n])), displacement_cap)
+
+    for k, (i, j, axis, weight) in enumerate(align):
+        absolute_deviation([(position(i, axis), 1), (position(j, axis), -1)],
+                           4 * n + k, weight)
+    for k, (i, axis, target, weight, offset) in enumerate(point_anchors):
+        absolute_deviation([(position(i, axis), 1)], 4 * n + m + k, weight,
+                           (target - offset, offset - target))
+    slack = base_lm
+    for k, (members, axis, weight) in enumerate(lines):
         for i in members:
-            add([(X(i, ax), 1), (base_l + li, -1), (col, -1)], 0.0)
-            add([(X(i, ax), -1), (base_l + li, 1), (col, -1)], 0.0)
-            cost[col] = w
-            col += 1
-    for i, j, ax, w in pack:
-        f, s = _order(c0, i, j, ax)
-        cost[X(s, ax)] += w
-        cost[X(f, ax)] -= w
-    for i, side, w in edge:
-        ax = 0 if side < 2 else 1
-        cost[X(i, ax)] += w if side in (0, 2) else -w
+            absolute_deviation([(position(i, axis), 1), (base_l + k, -1)], slack, weight)
+            slack += 1
+
+    # Canvas bounds and fixed positions, with the historical margins/IO boxes.
     bounds = []
     for ax in (0, 1):
         for i in range(n):
@@ -224,15 +264,47 @@ def solve_lp(ll0, size, dom, fixed, w_disp, gap_fn, align=(), pack=(), edge=(), 
                 if box is not None:  # trust region (closed loop), never tighter than the domain allows
                     lo, hi = max(lo, min(box[i, ax, 0], hi)), min(hi, max(box[i, ax, 1], lo))
                 bounds.append((lo, hi))
+    # For an affine residual known to be nonnegative on the feasible set,
+    # |a.p - lower| = a.p - lower. No slack column or new tie-break is needed.
+    objective_constant = 0.0
+
+    def one_sided_deviation(terms, lower, weight):
+        nonlocal objective_constant
+        for col, coefficient in terms:
+            cost[col] += weight * float(coefficient)
+        objective_constant -= weight * lower
+
+    for i, j, axis, weight in pack:
+        first, second = _order(c0, i, j, axis)
+        left, right = position(first, axis), position(second, axis)
+        # On a solved packing edge this is the excess over the required spacing.
+        # If fitting changed the axis, the box still bounds p[right] - p[left].
+        minimum = separation.get((first, second, axis))
+        if minimum is None:
+            minimum = bounds[right][0] - bounds[left][1]
+        one_sided_deviation([(right, 1), (left, -1)], minimum, weight)
+
+    # For a coordinate p, reference t and endpoint e, the displacement loss is
+    # w*|p-t| + b*(p-t), up to a constant. A lower endpoint contributes +weight
+    # to b and an upper endpoint -weight. Keep the symmetric epigraph even if
+    # |b| > w, and accumulate in input order to preserve HiGHS tie behaviour.
+    for reference in bound_anchors:
+        col = position(reference.node, reference.axis)
+        sign = -1 if reference.upper else 1
+        endpoint = bounds[col][int(reference.upper)]
+        one_sided_deviation([(col, sign)], sign * endpoint, reference.weight)
+
     bounds += [(0, None)] * (2 * n + m + na)
     bounds += [(dom[ax], dom[ax + 2]) for _, ax, _ in lines]
     bounds += [(0, None)] * nlm
+    r = len(b)
     A = sp.csr_matrix((vals, (rows, cols)), shape=(r, nv))
     res = linprog(cost, A_ub=A, b_ub=np.array(b), bounds=bounds, method="highs")
     if not res.success:
         raise RuntimeError("LP failed: " + res.message)
     ll = np.stack([res.x[:n], res.x[n:2 * n]], 1)
-    return ll, dict(flipped=flipped, lp_rows=r, lp_vars=nv, objective=float(res.fun), rel=rel)
+    return ll, dict(flipped=flipped, lp_rows=r, lp_vars=nv, objective=float(res.fun),
+                    l1_objective=float(res.fun + objective_constant), rel=rel)
 
 
 # ----------------------------------------------------------------------------- helpers
