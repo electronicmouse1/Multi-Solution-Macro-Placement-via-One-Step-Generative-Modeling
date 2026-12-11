@@ -156,7 +156,7 @@ class BoundAnchor(NamedTuple):
 
 
 def solve_lp(ll0, size, dom, fixed, w_disp, gap_fn, align=(), pack=(), edge=(), rel=None, ref_ll=None, anchor=(), box=None,
-             lines=(), locked=None, fit=True, displacement_cap=None):
+             lines=(), locked=None, fit=True):
     """Weighted L1 displacement LP with pair separation, physical spacing and optional structure terms.
 
     Write p = X - size/2 for each physical lower-left corner. Then
@@ -236,9 +236,6 @@ def solve_lp(ll0, size, dom, fixed, w_disp, gap_fn, align=(), pack=(), edge=(), 
         distance = size[first, axis] + gap_fn(first, second, axis)
         separation[first, second, axis] = distance
         at_most([(position(first, axis), 1), (position(second, axis), -1)], -distance)
-
-    if displacement_cap is not None:
-        at_most(list(zip(range(2 * n, 4 * n), cost[2 * n:4 * n])), displacement_cap)
 
     for k, (i, j, axis, weight) in enumerate(align):
         absolute_deviation([(position(i, axis), 1), (position(j, axis), -1)],
