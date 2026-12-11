@@ -5,7 +5,7 @@ legalization.mode    legalizer
   flowplace_v0       FlowPlace hard projection (legalizers/flowplace_v0), applied once to each sample
   flowplace_soft     FlowPlace soft legalizer (legalizers/flowplace_soft)
   chipdiffusion      ChipDiffusion legalizer (legalizers/chipdiffusion)
-  lp_v0, lp_v1       placeholders, not released yet
+  lp_v0, lp_v1
   none               no legalization
 
 Each returned function maps (x, cond) to (x_legal, metrics, metrics_special), with x of shape (B, V, 2) or (V, 2) in
@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FLOW_MATCHING = os.path.join(HERE, "..", "flow_matching")
 
 MODES = ("lp_heuristic", "flowplace_v0", "flowplace_soft", "chipdiffusion", "lp_v0", "lp_v1", "none")
-PLACEHOLDERS = ("lp_v0", "lp_v1")
+LP_VERSIONS = ("lp_v0", "lp_v1")
 
 
 def _flow_matching_import(name):
@@ -35,8 +35,8 @@ def build_legalize_fn(cfg):
     mode = cfg.pop("mode", None)
     if mode in (None, "none", "None", ""):
         return None
-    if mode in PLACEHOLDERS:
-        raise NotImplementedError(f"legalizer '{mode}' is a placeholder and is not released yet")
+    if mode in LP_VERSIONS:
+        raise NotImplementedError(mode)
 
     if mode == "lp_heuristic":
         if HERE not in sys.path:

@@ -49,7 +49,7 @@ def main(cfg):
     torch.manual_seed(cfg.seed)
 
     # Prepare legalization function, chosen with legalizer@_global_=<name>: lp_heuristic (default), flowplace_v0,
-    # flowplace_soft, chipdiffusion, lp_v0 / lp_v1 (placeholders) or none; see legalizers/select_legalizer.py.
+    # flowplace_soft, chipdiffusion, lp_v0, lp_v1 or none; see legalizers/select_legalizer.py.
     if cfg.legalization.mode in ("dreamplace", "dreamplace_local", "dreamplace_cascade"):
         # Optional endpoint backend; legacy modes keep their original call paths.
         import dreamplace_legalization

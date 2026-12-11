@@ -159,7 +159,7 @@ def _ref_soft_array(mem, ref, size, raw_c, p):
     return dict(cell=cell, off=off, dims=dims, cen=lo + dims / 2, shape=(len(set(rows)), len(set(cols))))
 
 
-def project_dps(inst, p=DPS_DEFAULTS, *, guided=False, reference_l1=False):
+def project_dps(inst, p=DPS_DEFAULTS):
     mode = p.get("dps_mode", "band")
     q = dict(p)
     log = []
@@ -176,23 +176,11 @@ def project_dps(inst, p=DPS_DEFAULTS, *, guided=False, reference_l1=False):
     elif mode != "band":
         raise ValueError(f"unknown dps_mode {mode}")
 
-    ll, info = dpm.project_dp(inst, q, guided=guided, reference_l1=reference_l1, band=band, bank_array=bank_array)
+    ll, info = dpm.project_dp(inst, q, band=band, bank_array=bank_array)
     info["dps_mode"] = mode
     if log:
         info["dps_shapes"] = log
     return ll, info
 
 
-def project_dps_guided(inst, p=DPS_DEFAULTS):
-    return project_dps(inst, p, guided=True)
-
-
-def project_dps_reference_l1(inst, p=DPS_DEFAULTS):
-    return project_dps(inst, p, guided=True, reference_l1=True)
-
-
-VARIANTS_DPS = dict(
-    DPS=with_pin_keepout(project_dps),
-    GUIDED=with_pin_keepout(project_dps_guided),
-    REFERENCE_L1=with_pin_keepout(project_dps_reference_l1),
-)
+VARIANTS_DPS = dict(DPS=with_pin_keepout(project_dps))

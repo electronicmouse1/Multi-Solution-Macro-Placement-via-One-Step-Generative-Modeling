@@ -112,47 +112,26 @@ def _band(mem, raw_c, w, h, gin, side, edge_len, frac):
     return dict(cell=cell, off=off, dims=np.array([Wa, Ha]), shape=(r, c), outer=outer)
 
 
-def _reference_targets(target, anchors, fixed):
-    """Fold the unit target and fixed anchors into one lower weighted median."""
-    reference = target.copy()
-    samples = {}
-    for i, axis, value, weight, offset in anchors:
-        if not fixed[i] and weight > 0.0:
-            samples.setdefault((i, axis), [(target[i, axis], 1.0)]).append((value - offset, weight))
-    for (i, axis), points in samples.items():
-        points.sort()
-        halfway = math.fsum(weight for _, weight in points) / 2.0
-        cumulative = 0.0
-        for value, weight in points:
-            cumulative += weight
-            if cumulative >= halfway:
-                reference[i, axis] = value
-                break
-    return reference
-
-
-def project_dp(inst, p=DP_DEFAULTS, *, guided=False, reference_l1=False, band=_band, bank_array=_soft_array):
+def project_dp(inst, p=DP_DEFAULTS, *, band=_band, bank_array=_soft_array):
     """Robust wrapper (as D): smaller banks on an infeasible constraint graph, finally B."""
     q = dict(p)
     errors = []
     while q.get("d_max_bank", 16) >= 2:
         try:
-            ll, info = _project_dp_core(inst, q, guided=guided, reference_l1=reference_l1, band=band, bank_array=bank_array)
+            ll, info = _project_dp_core(inst, q, band=band, bank_array=bank_array)
             if errors:
                 info.update(max_bank_used=q["d_max_bank"], retries=errors)
             return ll, info
         except RuntimeError as e:
             errors.append(f"d_max_bank={q.get('d_max_bank')}: {e}")
             q["d_max_bank"] = q.get("d_max_bank", 16) // 2
-    if guided:
-        raise RuntimeError("guided bank projection did not fit: " + "; ".join(errors))
     from projections import project_b
     ll, binfo = project_b(inst, p)
     binfo.pop("rel", None)
     return ll, dict(fallback="B", retries=errors, b_info=binfo)
 
 
-def _project_dp_core(inst, p=DP_DEFAULTS, *, guided=False, reference_l1=False, band=_band, bank_array=_soft_array):
+def _project_dp_core(inst, p=DP_DEFAULTS, *, band=_band, bank_array=_soft_array):
     dom, size, ll0 = domain(inst), inst["size"], inst["raw_ll"]
     n = len(ll0)
     k = p.get("pin_keepout", 0.0)
@@ -265,8 +244,6 @@ def _project_dp_core(inst, p=DP_DEFAULTS, *, guided=False, reference_l1=False, b
             ref[x] = bll[kb]
             target[x] = ll0[x] + (tgt[kb] - bll0[kb])
     target = np.clip(target, dom[:2], np.maximum(dom[:2], dom[2:] - size))
-    if guided:
-        target[inst["fixed"]] = ll0[inst["fixed"]]
     macro_anchors = []
     for kb, s in snap:
         t, x = blocks[kb]
@@ -327,41 +304,11 @@ def _project_dp_core(inst, p=DP_DEFAULTS, *, guided=False, reference_l1=False, b
             return min(v, p["gap"]) if relax and v >= chan else v
         return gap_fn
 
-    if guided:
-        weights = np.ones(n)
-        bank_anchors = []
-        for members, axis, weight in lines:
-            position = float(np.median(ref[members, axis]))
-            bank_anchors.extend((i, axis, position, weight, 0.0) for i in members)
-
     def solve_macros(gap_fn, relations, *, locked=None, fit=True, box=None, close_edges=()):
         endpoints = macro_anchors + [
             BoundAnchor.from_side(i, side, p["w_close"] * wd[i]) for i, side in close_edges
         ]
         options = dict(rel=relations, ref_ll=ref, locked=locked, fit=fit, box=box)
-        if guided:
-            # All macro terms are absolute deviations from fixed targets. The
-            # bank reference supplies the alignment targets and edge pulls
-            # become distances to a feasible footprint boundary.
-            pull = np.zeros_like(target)
-            for endpoint in endpoints:
-                pull[endpoint.node, endpoint.axis] += -endpoint.weight if endpoint.upper else endpoint.weight
-            boundary_anchors = [
-                (i, axis, dom[axis] if pull[i, axis] > 0 else dom[axis + 2] - size[i, axis],
-                 abs(pull[i, axis]), 0.0)
-                for i, axis in zip(*np.nonzero(pull))
-            ]
-            anchors = bank_anchors + boundary_anchors
-            if reference_l1:
-                reference = _reference_targets(target, anchors, inst["fixed"])
-                # With fixed pair axes, the x and y objectives are independent.
-                # Normalizing either axis only rescales that axis's objective.
-                ll, result = solve_lp(reference, size, dom, inst["fixed"], weights, gap_fn, **options)
-                delta = np.abs(ll - reference)
-                result["reference_l1_um"] = float(delta.sum())
-                result["reference_l1_norm"] = float((delta * (2.0 / inst["canvas"])).sum())
-                return ll, result
-            return solve_lp(target, size, dom, inst["fixed"], weights, gap_fn, anchor=anchors, **options)
         return solve_lp(target, size, dom, inst["fixed"], wd, gap_fn,
                         pack=pack, anchor=endpoints, lines=lines, **options)
 
@@ -378,15 +325,11 @@ def _project_dp_core(inst, p=DP_DEFAULTS, *, guided=False, reference_l1=False, b
         except RuntimeError as e:
             info.setdefault("fallback_errors", []).append(f"{stage}: {e}")
     if lp is None:
-        if guided:
-            raise RuntimeError("; ".join(info["fallback_errors"]))
         from projections import project_b
         ll, binfo = project_b(inst, p)
         info.update(fallback="B", b_info={kk: v for kk, v in binfo.items() if kk != "rel"})
         return ll, info
     rel_used = lp.pop("rel")
-    final_lp = lp
-    initial_flips = lp["flipped"]
     edges, closed = [], []
     if p.get("d_close", True):
         for rnd in range(p["d_close_rounds"]):
@@ -403,7 +346,6 @@ def _project_dp_core(inst, p=DP_DEFAULTS, *, guided=False, reference_l1=False, b
             try:
                 ll, lp2 = solve_macros(gap_fn, rel_used, fit=False, close_edges=edges)
                 lp2.pop("rel")
-                final_lp = lp2
             except RuntimeError as e:
                 info.setdefault("close_errors", []).append(str(e))
                 break
@@ -430,17 +372,11 @@ def _project_dp_core(inst, p=DP_DEFAULTS, *, guided=False, reference_l1=False, b
             try:
                 ll, lp3 = solve_macros(gap_fn, rel_used, fit=False, box=box, close_edges=edges)
                 lp3.pop("rel")
-                final_lp = lp3
                 info[f"io_guard_round{rnd}"] = bad
             except RuntimeError as e:
                 info.setdefault("io_guard_errors", []).append(str(e))
                 break
-    if reference_l1:
-        lp = final_lp
-        lp["flipped"] = initial_flips
-    info.update(lp, l1_objective=final_lp["l1_objective"], banks=bank_info[:12])
-    if guided and not reference_l1:
-        info["target_l1_um"] = float(np.abs(ll - target).sum())
+    info.update(lp, banks=bank_info[:12])
     return ll, info
 
 

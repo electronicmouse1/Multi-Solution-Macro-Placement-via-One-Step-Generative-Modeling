@@ -60,7 +60,7 @@ def main(cfg):
     torch.manual_seed(cfg.seed)
 
     # Prepare legalization function, chosen with legalizer@_global_=<name>: lp_heuristic (default), flowplace_v0,
-    # flowplace_soft, chipdiffusion, lp_v0 / lp_v1 (placeholders) or none; see legalizers/select_legalizer.py.
+    # flowplace_soft, chipdiffusion, lp_v0, lp_v1 or none; see legalizers/select_legalizer.py.
     import sys
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "legalizers"))
     from select_legalizer import build_legalize_fn

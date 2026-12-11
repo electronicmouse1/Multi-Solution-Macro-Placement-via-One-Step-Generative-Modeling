@@ -157,7 +157,7 @@ class BoundAnchor(NamedTuple):
 
 def solve_lp(ll0, size, dom, fixed, w_disp, gap_fn, align=(), pack=(), edge=(), rel=None, ref_ll=None, anchor=(), box=None,
              lines=(), locked=None, fit=True, displacement_cap=None):
-    """Eq. (6) with a prepared reference, physical spacing and optional structure terms.
+    """Weighted L1 displacement LP with pair separation, physical spacing and optional structure terms.
 
     Write p = X - size/2 for each physical lower-left corner. Then
     |p - ll0| = |X - (ll0 + size/2)|. A directed edge (i, j, a) in E_x or
@@ -222,7 +222,7 @@ def solve_lp(ll0, size, dom, fixed, w_disp, gap_fn, align=(), pack=(), edge=(), 
         cost[slack] = weight
 
     w_disp = np.atleast_1d(w_disp)
-    # Eq. (6) objective: distance to the prepared reference on each axis.
+    # Displacement objective: distance to the target on each axis.
     for i in range(n):
         for axis in (0, 1):
             col = position(i, axis)
