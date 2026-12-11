@@ -1,4 +1,4 @@
-# LP_heuristic (legalizers/lp_heuristic), the default legalizer. variant: dp_s20 (default) or paper.
+# LP_heuristic (legalizers/lp_heuristic), the default legalizer. variant: dp_s20 (default) or min_l1.
 # metadata: per-design JSON {canvas_um, core_um, names}; or metadata_dir with <benchmark_name>.json files.
 legalization:
   mode: lp_heuristic

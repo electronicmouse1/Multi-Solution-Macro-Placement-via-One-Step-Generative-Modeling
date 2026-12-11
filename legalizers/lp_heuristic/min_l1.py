@@ -1,4 +1,4 @@
-"""Order-constrained, minimum-displacement macro legalization for Eq. (6)."""
+"""Order-constrained, minimum L1 displacement macro legalization (variant min_l1)."""
 
 import numpy as np
 
@@ -44,7 +44,7 @@ def _fit_conflicts(locked, preferred, rel, clearance, centres, size, lower, uppe
     if _axes_fit(rel, centres, size, lower, upper, order):
         return rel
     if not _axes_fit(locked, centres, size, lower, upper, order):
-        raise RuntimeError("paper LP cannot fit the prescribed nearby relations in the canvas")
+        raise RuntimeError("min_l1 LP cannot fit the prescribed nearby relations in the canvas")
 
     flexible = [pair for pair in rel if pair not in locked]
     flexible.sort(key=lambda pair: -abs(clearance[pair][0] - clearance[pair][1]))
@@ -65,7 +65,7 @@ def _fit_conflicts(locked, preferred, rel, clearance, centres, size, lower, uppe
 
         if search(0):
             return trial
-        raise RuntimeError("paper LP has no feasible separation axes in the generated order")
+        raise RuntimeError("min_l1 LP has no feasible separation axes in the generated order")
 
     # Try two deterministic greedy assignments for larger conflict graphs.
     for pairs in (flexible, reversed(flexible)):
@@ -80,10 +80,10 @@ def _fit_conflicts(locked, preferred, rel, clearance, centres, size, lower, uppe
                 break
         else:
             return trial
-    raise RuntimeError("paper LP could not find feasible separation axes in the generated order")
+    raise RuntimeError("min_l1 LP could not find feasible separation axes in the generated order")
 
 
-def project_paper(inst, legacy_target=None):
+def project_min_l1(inst, legacy_target=None):
     """Minimize normalized L1 displacement, with optional preference among L1-optimal layouts."""
     raw_um = np.asarray(inst["raw_ll"], dtype=float)
     size_um = np.asarray(inst["size"], dtype=float)
@@ -101,7 +101,7 @@ def project_paper(inst, legacy_target=None):
         or np.any(canvas <= 0)
         or np.any(size_um < 0)
     ):
-        raise ValueError("paper LP requires finite macro coordinates, sizes, a fixed mask and a positive canvas")
+        raise ValueError("min_l1 LP requires finite macro coordinates, sizes, a fixed mask and a positive canvas")
 
     # Point terminals carry no rectangle area. Preserve their coordinates.
     macro = (size_um > 0).all(axis=1)
@@ -111,9 +111,9 @@ def project_paper(inst, legacy_target=None):
     fixed = fixed_all[macro]
     upper = 2.0 - size
     if (upper < 0).any():
-        raise RuntimeError("paper LP has a macro larger than the canvas")
+        raise RuntimeError("min_l1 LP has a macro larger than the canvas")
     if np.any(raw[fixed] < -TOL / 2) or np.any(raw[fixed] > upper[fixed] + TOL / 2):
-        raise RuntimeError("paper LP has a fixed macro outside the canvas")
+        raise RuntimeError("min_l1 LP has a fixed macro outside the canvas")
 
     conflicts = _overlaps(raw, size)
     if not conflicts and np.all((raw >= -TOL / 2) & (raw <= upper + TOL / 2)):
@@ -149,7 +149,7 @@ def project_paper(inst, legacy_target=None):
             break
         new_pairs = [pair for pair in conflicts if pair not in rel]
         if not new_pairs:
-            raise RuntimeError("paper LP result violates a solved separation constraint")
+            raise RuntimeError("min_l1 LP result violates a solved separation constraint")
         rel.update((pair, preferred[pair]) for pair in new_pairs)
         added_pairs += len(new_pairs)
 
@@ -187,7 +187,7 @@ def project_paper(inst, legacy_target=None):
             pass
 
     if np.any(ll < lower - TOL) or np.any(ll > upper + TOL):
-        raise RuntimeError("paper LP result violates the canvas bounds")
+        raise RuntimeError("min_l1 LP result violates the canvas bounds")
     out = raw_um.copy()
     out[macro] = ll / scale
     out[fixed_all] = raw_um[fixed_all]
